@@ -43,21 +43,12 @@ bscreen règle ces trois problèmes, sans utiliser `screen` ni `tmux` : il ouvre
   <img src="docs/screenshots/mobile-droits.png" width="200" alt="Droits d'un utilisateur sur téléphone">
 </p>
 
-## Compiler
-
-Il faut Go 1.26 ou plus récent. Le binaire n'a besoin d'aucune bibliothèque C.
-
-```console
-$ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w -X main.version=v1.0.0" -o bscreen ./cmd/bscreen
-$ go test ./...
-```
-
-Remplacez `amd64` par `arm64` pour un Raspberry Pi 4 ou 5.
-
 ## Installation
 
+Sur la machine Linux (Debian, Ubuntu, Raspberry Pi OS…), une seule commande :
+
 ```console
-$ sudo bscreen install
+$ curl -fsSL https://raw.githubusercontent.com/w0l6/better-screen-linux/main/install.sh | sudo sh
 
   bscreen est installé et démarré.
 
@@ -69,14 +60,43 @@ $ sudo bscreen install
   Perdu ? sudo bscreen reset-admin
 ```
 
-L'installation :
+Ouvrez ensuite l'adresse affichée depuis un ordinateur ou un téléphone du même réseau.
+
+Le script télécharge le binaire adapté au processeur (amd64 ou arm64), vérifie sa somme SHA-256, puis lance `bscreen install`, qui :
 
 1. crée l'utilisateur `admin` avec un mot de passe aléatoire de 24 caractères (seul son hash Argon2id est gardé) ;
 2. ouvre le port 3080 dans ufw pour le sous-réseau local seulement ;
 3. si ufw était inactif, l'active en autorisant d'abord SSH. Un minuteur de secours remet tout comme avant si vous ne confirmez pas dans les 2 minutes ;
 4. installe et démarre le service systemd `bscreen`.
 
-`sudo bscreen install --yes` ne pose aucune question : utile dans un script. Relancer `install` met à jour le binaire sans toucher aux comptes ni couper les sessions.
+**Mettre à jour :** relancez la même commande. Les comptes sont gardés et les sessions continuent de tourner.
+
+**Options :** ajoutez-les après `sh -s --`.
+
+```console
+$ curl -fsSL https://raw.githubusercontent.com/w0l6/better-screen-linux/main/install.sh | sudo sh -s -- --port 8080 --yes
+```
+
+`--port` change le port de l'interface, `--yes` ne pose aucune question (utile dans un script). Pour une version précise : `BSCREEN_VERSION=v1.0.0`, à placer après `sudo`.
+
+### Depuis les sources
+
+Il faut Go 1.26 ou plus récent ; le binaire n'a besoin d'aucune bibliothèque C.
+
+```console
+$ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bscreen ./cmd/bscreen
+$ sudo ./bscreen install
+```
+
+Remplacez `amd64` par `arm64` pour un Raspberry Pi 4 ou 5.
+
+### Publier une version
+
+Poussez une étiquette : GitHub Actions lance les tests, compile pour amd64 et arm64 et publie les binaires avec leurs sommes SHA-256.
+
+```console
+$ git tag v1.0.0 && git push origin v1.0.0
+```
 
 ## En ligne de commande
 
@@ -119,4 +139,5 @@ Chaque niveau inclut les précédents.
 - [x] WebSocket et interface web
 - [x] `bscreen attach` en ligne de commande
 - [ ] Essais sur Debian, Ubuntu et Raspberry Pi OS
-- [ ] Binaires publiés pour amd64 et arm64
+- [x] Installation en une commande, binaires publiés automatiquement
+- [ ] Première version publiée (v1.0.0)
