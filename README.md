@@ -2,7 +2,7 @@
 
 Un remplaçant de GNU `screen` pour Linux : un service qui garde vos programmes en vie dans des terminaux détachés, les affiche dans une interface web sur votre réseau local, et les relance tout seul après un redémarrage de la machine.
 
-> **Statut : en conception.** Le design et la maquette sont prêts, le code n'est pas encore écrit. Les captures ci-dessous viennent de la maquette.
+> **Statut : v1 écrite, pas encore testée sur une vraie machine Linux.** Le code compile pour Linux amd64 et arm64 et les tests unitaires passent, mais l'installation, les PTY et la relance au démarrage n'ont pas encore tourné sur un serveur. Les captures ci-dessous viennent de la maquette.
 
 ![Liste des sessions](docs/screenshots/sessions.png)
 
@@ -43,7 +43,18 @@ bscreen règle ces trois problèmes, sans utiliser `screen` ni `tmux` : il ouvre
   <img src="docs/screenshots/mobile-droits.png" width="200" alt="Droits d'un utilisateur sur téléphone">
 </p>
 
-## Installation (prévue)
+## Compiler
+
+Il faut Go 1.26 ou plus récent. Le binaire n'a besoin d'aucune bibliothèque C.
+
+```console
+$ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w -X main.version=v1.0.0" -o bscreen ./cmd/bscreen
+$ go test ./...
+```
+
+Remplacez `amd64` par `arm64` pour un Raspberry Pi 4 ou 5.
+
+## Installation
 
 ```console
 $ sudo bscreen install
@@ -64,6 +75,17 @@ L'installation :
 2. ouvre le port 3080 dans ufw pour le sous-réseau local seulement ;
 3. si ufw était inactif, l'active en autorisant d'abord SSH. Un minuteur de secours remet tout comme avant si vous ne confirmez pas dans les 2 minutes ;
 4. installe et démarre le service systemd `bscreen`.
+
+`sudo bscreen install --yes` ne pose aucune question : utile dans un script. Relancer `install` met à jour le binaire sans toucher aux comptes ni couper les sessions.
+
+## En ligne de commande
+
+| Commande | Effet |
+| --- | --- |
+| `sudo bscreen ls` | liste les sessions et leur état |
+| `sudo bscreen attach api` | ouvre la session `api` dans le terminal, comme `screen -r`. `Ctrl+]` détache sans l'arrêter |
+| `sudo bscreen reset-admin` | donne un nouveau mot de passe au compte `admin` |
+| `sudo bscreen uninstall` | retire le service et la règle ufw ; `--purge` efface aussi les données |
 
 ## Droits
 
@@ -90,9 +112,11 @@ Chaque niveau inclut les précédents.
 
 ## Feuille de route
 
-- [ ] Phase 1 : PTY et shim
-- [ ] Phase 2 : service, base de données, relance des sessions
-- [ ] Phase 3 : `bscreen install`, systemd, ufw
-- [ ] Phase 4 : connexion, droits, API REST
-- [ ] Phase 5 : WebSocket et interface web
-- [ ] Phase 6 : `bscreen attach` en ligne de commande, paquets amd64 et arm64
+- [x] PTY et shim
+- [x] Service, base de données, relance des sessions
+- [x] `bscreen install`, systemd, ufw
+- [x] Connexion, droits, API REST
+- [x] WebSocket et interface web
+- [x] `bscreen attach` en ligne de commande
+- [ ] Essais sur Debian, Ubuntu et Raspberry Pi OS
+- [ ] Binaires publiés pour amd64 et arm64
