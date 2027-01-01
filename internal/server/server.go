@@ -37,6 +37,7 @@ type Supervisor interface {
 	Input(id int64, data []byte) error
 	Resize(id int64, cols, rows int) error
 	Signal(id int64, sig syscall.Signal) error
+	Clear(id int64) error
 	Subscribe(id int64) (*supervisor.Sub, []byte)
 	Unsubscribe(id int64, s *supervisor.Sub)
 	Forget(id int64)

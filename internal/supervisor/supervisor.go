@@ -451,6 +451,36 @@ func (m *Manager) Signal(id int64, sig syscall.Signal) error {
 	return m.send(id, proto.MsgSignal, []byte{byte(sig)})
 }
 
+// Clear vide la console pour tous ceux qui la regardent. Le fichier
+// d'historique reste complet.
+func (m *Manager) Clear(id int64) error {
+	r := m.runner(id)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.conn != nil {
+		return r.conn.Write(proto.MsgClear, nil)
+	}
+	if r.starting {
+		return errors.New("la session est en train de démarrer, réessayez")
+	}
+	// Aucun shim ne tient le fichier : on y écrit directement.
+	f, err := os.OpenFile(m.logPath(id), os.O_WRONLY|os.O_APPEND, 0o600)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil // jamais lancée : rien à effacer
+	}
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	data := []byte(proto.ClearScreen)
+	if _, err := f.Write(data); err != nil {
+		return err
+	}
+	r.ring.Write(data)
+	r.fanout(Msg{KindOutput, data})
+	return nil
+}
+
 func (m *Manager) send(id int64, typ byte, data []byte) error {
 	r := m.runner(id)
 	r.mu.Lock()

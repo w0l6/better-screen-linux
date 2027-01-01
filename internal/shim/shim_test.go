@@ -127,3 +127,24 @@ func TestDossierAbsent(t *testing.T) {
 		t.Fatalf("message peu clair : %q", h)
 	}
 }
+
+func TestEffacerGardeLeFichier(t *testing.T) {
+	cfg, _ := launch(t, "echo pret; sleep 60", "/")
+	a, b := dialReady(t, cfg), dialReady(t, cfg)
+	if err := a.Write(proto.MsgClear, nil); err != nil {
+		t.Fatal(err)
+	}
+	// L'autre client reçoit l'effacement en direct ou dans son historique.
+	for got := ""; !strings.Contains(got, proto.ClearScreen); {
+		typ, data, err := b.Read()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if typ == proto.MsgOutput || typ == proto.MsgBacklog {
+			got += string(data)
+		}
+	}
+	if h := history(cfg); !strings.Contains(h, "pret") || !strings.HasSuffix(h, proto.ClearScreen) {
+		t.Fatalf("historique inattendu : %q", h)
+	}
+}

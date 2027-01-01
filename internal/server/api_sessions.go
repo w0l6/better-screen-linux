@@ -272,12 +272,16 @@ var signals = map[string]syscall.Signal{
 }
 
 func (s *Server) handleSessionAction(w http.ResponseWriter, r *http.Request) {
-	x, _, ok := s.loadSession(w, r, store.LevelControl)
+	action := r.PathValue("action")
+	need := store.LevelControl
+	if action == "clear" {
+		need = store.LevelWrite // comme taper « clear » dans le terminal
+	}
+	x, _, ok := s.loadSession(w, r, need)
 	if !ok {
 		return
 	}
 	var err error
-	action := r.PathValue("action")
 	switch action {
 	case "start":
 		err = s.sup.Start(x.ID)
@@ -285,6 +289,8 @@ func (s *Server) handleSessionAction(w http.ResponseWriter, r *http.Request) {
 		err = s.sup.Stop(x.ID)
 	case "restart":
 		err = s.sup.Restart(x.ID)
+	case "clear":
+		err = s.sup.Clear(x.ID)
 	case "signal":
 		var in struct {
 			Signal string `json:"signal"`

@@ -22,6 +22,7 @@ const (
 	MsgInput  byte = 'i' // octets tapés au clavier
 	MsgResize byte = 'r' // cols (u16), rows (u16)
 	MsgSignal byte = 's' // numéro de signal (u8), envoyé au groupe du processus
+	MsgClear  byte = 'c' // vide l'écran chez tous les clients ; le fichier d'historique garde tout
 
 	// Shim vers client.
 	MsgInfo    byte = 'n' // JSON Info, envoyé à la connexion
@@ -29,6 +30,11 @@ const (
 	MsgOutput  byte = 'o' // sortie du terminal en direct
 	MsgExit    byte = 'x' // code de sortie (i32), juste avant la fermeture
 )
+
+// ClearScreen replace le curseur en haut, efface l'écran puis les lignes
+// défilées. Ajoutée à l'historique, elle masque ce qui précède à chaque relecture
+// sans rien supprimer du fichier.
+const ClearScreen = "\x1b[H\x1b[2J\x1b[3J"
 
 // MaxFrame borne la taille d'une trame pour qu'un pair défaillant ne puisse
 // pas faire allouer une mémoire arbitraire.

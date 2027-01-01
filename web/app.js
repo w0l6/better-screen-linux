@@ -570,6 +570,7 @@ async function viewTerminal(idStr) {
 
     const running = x.state === "running";
     const btns = [];
+    if (level >= 3) btns.push(el("button", { class: "btn small", title: "Vide la console pour tout le monde. L'historique téléchargeable est gardé.", onclick: clearConsole }, "Effacer"));
     if (level >= 4) {
       if (running) {
         btns.push(el("button", { class: "btn small", onclick: () => attempt(() => api("POST", `/api/sessions/${id}/restart`), "Relance demandée.") }, "Relancer"));
@@ -592,6 +593,12 @@ async function viewTerminal(idStr) {
     else notice.textContent = "";
     term.options.disableStdin = !canWrite();
     keybar.hidden = !canWrite() || !running;
+  }
+
+  function clearConsole() {
+    term.write("\x1b[H\x1b[2J\x1b[3J"); // tout de suite ici ; le serveur s'occupe des autres
+    attempt(() => api("POST", `/api/sessions/${id}/clear`), "Console effacée.");
+    if (canWrite()) term.focus();
   }
 
   function moreSheet() {

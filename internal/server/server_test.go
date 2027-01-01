@@ -51,6 +51,7 @@ func (f *fakeSup) Input(id int64, d []byte) error {
 }
 func (f *fakeSup) Resize(int64, int, int) error              { return nil }
 func (f *fakeSup) Signal(int64, syscall.Signal) error        { return nil }
+func (f *fakeSup) Clear(int64) error                         { return nil }
 func (f *fakeSup) Subscribe(int64) (*supervisor.Sub, []byte) { return supervisor.NewSub(), nil }
 func (f *fakeSup) Unsubscribe(_ int64, s *supervisor.Sub)    { s.Close() }
 func (f *fakeSup) Forget(int64)                              {}
@@ -228,6 +229,18 @@ func TestPermissions(t *testing.T) {
 	}
 	if code, _ := mc.do("POST", path+"/stop", nil, true); code != 403 {
 		t.Fatalf("arrêt en lecture seule : %d", code)
+	}
+	if code, _ := mc.do("POST", path+"/clear", nil, true); code != 403 {
+		t.Fatalf("effacer en lecture seule : %d", code)
+	}
+
+	// Écriture : il peut vider la console, pas arrêter.
+	admin.do("PUT", "/api/users/"+itoa(m.ID)+"/grants", map[string]any{"session_id": id, "level": store.LevelWrite}, true)
+	if code, _ := mc.do("POST", path+"/clear", nil, true); code != 200 {
+		t.Fatalf("effacer avec écriture : %d", code)
+	}
+	if code, _ := mc.do("POST", path+"/stop", nil, true); code != 403 {
+		t.Fatalf("arrêt avec écriture : %d", code)
 	}
 
 	// Contrôle via « toutes les sessions », mais pas le droit de changer la

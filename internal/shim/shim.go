@@ -170,8 +170,7 @@ func (s *shim) run() error {
 		if n > 0 {
 			data := make([]byte, n)
 			copy(data, buf[:n])
-			s.record(data)
-			s.broadcast(frame{proto.MsgOutput, data})
+			s.emit(data)
 		}
 		if err != nil {
 			break // EIO quand plus aucun processus ne tient le terminal
@@ -257,7 +256,8 @@ func (s *shim) openLog() error {
 	return nil
 }
 
-// record ajoute des octets à l'historique (mémoire + disque).
+// record ajoute des octets à l'historique (mémoire + disque). Une fois les
+// clients acceptés, s.mu doit être tenu.
 func (s *shim) record(p []byte) {
 	s.ring.Write(p)
 	n, _ := s.log.Write(p)
@@ -338,6 +338,8 @@ func (s *shim) serve(conn *proto.Conn) {
 				s.mu.Unlock()
 				_ = pty.Setsize(s.ptmx, &pty.Winsize{Cols: uint16(cols), Rows: uint16(rows)})
 			}
+		case proto.MsgClear:
+			s.emit([]byte(proto.ClearScreen))
 		case proto.MsgSignal:
 			if len(data) == 1 && s.cmd.Process != nil {
 				// Le programme est chef de sa session : -pid vise tout son groupe.
@@ -347,9 +349,22 @@ func (s *shim) serve(conn *proto.Conn) {
 	}
 }
 
+// emit enregistre une sortie et l'envoie aux clients, d'un seul tenant : un
+// client qui se connecte la reçoit dans l'historique ou en direct, jamais deux fois.
+func (s *shim) emit(data []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.record(data)
+	s.broadcastLocked(frame{proto.MsgOutput, data})
+}
+
 func (s *shim) broadcast(f frame) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.broadcastLocked(f)
+}
+
+func (s *shim) broadcastLocked(f frame) {
 	for c := range s.clients {
 		select {
 		case c.out <- f:
