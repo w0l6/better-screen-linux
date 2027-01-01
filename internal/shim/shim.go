@@ -201,7 +201,10 @@ func (s *shim) start() error {
 	}
 	cmd.Dir = s.cfg.Cwd
 	cmd.Env = s.cfg.Env
-	attrs := &syscall.SysProcAttr{}
+	// StartWithAttrs utilise attrs tel quel : sans Setsid le programme ne
+	// serait pas chef de son groupe et kill(-pid) n'atteindrait personne
+	// (bouton Arrêter sans effet) ; sans Setctty, Ctrl+C ne marcherait pas.
+	attrs := &syscall.SysProcAttr{Setsid: true, Setctty: true}
 	if os.Geteuid() == 0 {
 		attrs.Credential = &syscall.Credential{Uid: s.cfg.UID, Gid: s.cfg.GID, Groups: s.cfg.Groups}
 	}

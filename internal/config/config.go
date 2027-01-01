@@ -23,7 +23,7 @@ type Config struct {
 	// AllowedSubnets liste les réseaux autorisés en plus des plages privées
 	// et du loopback. L'installation y met le sous-réseau local détecté.
 	AllowedSubnets []string `json:"allowed_subnets"`
-	// PrivateOnly refuse toute IP source publique, même si ufw laisse passer.
+	// PrivateOnly refuse toute IP source publique, même si le pare-feu laisse passer.
 	PrivateOnly bool   `json:"private_only"`
 	DataDir     string `json:"data_dir"`
 	RunDir      string `json:"run_dir"`
