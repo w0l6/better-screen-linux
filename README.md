@@ -22,7 +22,7 @@ bscreen règle ces trois problèmes, sans utiliser `screen` ni `tmux` : il ouvre
 - **Interface web sur le port 3080**, accessible uniquement depuis le réseau local, sur ordinateur comme sur téléphone.
 - **Utilisateurs et droits par session** : voir, lire, écrire, contrôler (démarrer, arrêter), et créer de nouvelles sessions.
 - **Reprise après un crash** : si le service bscreen plante, les programmes continuent de tourner. Si la machine redémarre, les sessions marquées « au démarrage » sont relancées avec la même commande, le même dossier et leur historique.
-- **Installation en une commande** : un compte admin avec un mot de passe fort affiché dans le terminal, le pare-feu ufw configuré sans risquer de couper SSH, et un service systemd activé.
+- **Installation en une commande** : un compte admin avec un mot de passe fort affiché dans le terminal et un service systemd activé.
 
 ## Captures de la maquette
 
@@ -65,9 +65,8 @@ Ouvrez ensuite l'adresse affichée depuis un ordinateur ou un téléphone du mê
 Le script télécharge le binaire adapté au processeur (amd64 ou arm64), vérifie sa somme SHA-256, puis lance `bscreen install`, qui :
 
 1. crée l'utilisateur `admin` avec un mot de passe aléatoire de 24 caractères (seul son hash Argon2id est gardé) ;
-2. ouvre le port 3080 dans ufw pour le sous-réseau local seulement ;
-3. si ufw était inactif, l'active en autorisant d'abord SSH. Un minuteur de secours remet tout comme avant si vous ne confirmez pas dans les 2 minutes ;
-4. installe et démarre le service systemd `bscreen`.
+2. autorise le sous-réseau local dans la configuration de bscreen (le pare-feu de la machine n'est pas modifié) ;
+3. installe et démarre le service systemd `bscreen`.
 
 **Mettre à jour :** relancez la même commande. Les comptes sont gardés et les sessions continuent de tourner.
 
@@ -105,7 +104,7 @@ $ git tag v1.0.0 && git push origin v1.0.0
 | `sudo bscreen ls` | liste les sessions et leur état |
 | `sudo bscreen attach api` | ouvre la session `api` dans le terminal, comme `screen -r`. `Ctrl+]` détache sans l'arrêter |
 | `sudo bscreen reset-admin` | donne un nouveau mot de passe au compte `admin` |
-| `sudo bscreen uninstall` | retire le service et la règle ufw ; `--purge` efface aussi les données |
+| `sudo bscreen uninstall` | retire le service ; `--purge` efface aussi les données |
 
 ## Droits
 
@@ -134,7 +133,7 @@ Chaque niveau inclut les précédents.
 
 - [x] PTY et shim
 - [x] Service, base de données, relance des sessions
-- [x] `bscreen install`, systemd, ufw
+- [x] `bscreen install`, systemd
 - [x] Connexion, droits, API REST
 - [x] WebSocket et interface web
 - [x] `bscreen attach` en ligne de commande

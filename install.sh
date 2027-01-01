@@ -63,8 +63,7 @@ main() {
 	chmod 755 "$tmp/$file"
 
 	# Avec `curl | sh`, l'entrée du script est le tuyau : on rebranche le
-	# clavier pour que l'installation puisse demander la confirmation du
-	# pare-feu. Sans terminal (script, cloud-init…), on passe en --yes.
+	# clavier pour que l'installation puisse poser ses questions. Sans terminal (script, cloud-init…), on passe en --yes.
 	if [ -r /dev/tty ] && (: </dev/tty) 2>/dev/null; then
 		# shellcheck disable=SC2086 # $sudo est vide ou « sudo »
 		$sudo "$tmp/$file" install "$@" </dev/tty
