@@ -255,6 +255,10 @@ func (r *runner) attach(conn *proto.Conn) {
 	r.gen++
 	gen := r.gen
 	r.stopping, r.restartAfter = false, false
+	// Remplacé par l'heure réelle dès MsgInfo. Si le programme ne démarre pas,
+	// évite de compter la durée du lancement précédent, ce qui remettrait à
+	// zéro le compteur d'échecs.
+	r.started = time.Now()
 	r.mu.Unlock()
 
 	go func() {
