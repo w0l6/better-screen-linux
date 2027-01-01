@@ -109,7 +109,9 @@ func Main() int {
 	}
 	os.Unsetenv(EnvConfig)
 	// Le shim ne doit pas mourir quand son parent (le service) disparaît.
-	signal.Ignore(syscall.SIGHUP, syscall.SIGPIPE)
+	// On capte ces signaux au lieu de les ignorer : un signal ignoré le
+	// resterait dans le programme lancé, qui ne réagirait plus à SIGHUP.
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGHUP, syscall.SIGPIPE)
 
 	s := &shim{cfg: cfg, clients: map[*client]struct{}{}, cols: cfg.Cols, rows: cfg.Rows}
 	if s.cols <= 0 {
@@ -152,8 +154,10 @@ func (s *shim) run() error {
 	if err := s.start(); err != nil {
 		msg := fmt.Sprintf("\r\n\x1b[31mImpossible de lancer la commande : %v\x1b[0m\r\n", err)
 		s.record([]byte(msg))
-		ln.Close()
+		// Le code de sortie d'abord : dès que le socket se ferme, le service
+		// peut le lire.
 		writeExitFile(s.cfg.ExitFile, 127)
+		ln.Close()
 		return nil
 	}
 
@@ -198,6 +202,17 @@ func (s *shim) start() error {
 		cmd = exec.Command(shell, "-l")
 	} else {
 		cmd = exec.Command(shell, "-l", "-c", s.cfg.Command)
+	}
+	// Sans ce contrôle, un dossier absent donne une erreur trompeuse :
+	// « fork/exec /bin/bash: no such file or directory ».
+	if s.cfg.Cwd != "" {
+		st, err := os.Stat(s.cfg.Cwd)
+		if errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("le dossier %s n'existe pas", s.cfg.Cwd)
+		}
+		if err == nil && !st.IsDir() {
+			return fmt.Errorf("%s n'est pas un dossier", s.cfg.Cwd)
+		}
 	}
 	cmd.Dir = s.cfg.Cwd
 	cmd.Env = s.cfg.Env
